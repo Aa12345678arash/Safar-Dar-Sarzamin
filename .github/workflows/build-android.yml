@@ -3,10 +3,11 @@ name: Build Android APK
 on:
   workflow_dispatch:
   push:
-    branches: [ main ]
+    branches: [ main, develop ]
     paths:
       - '**.gd'
       - '**.tscn'
+      - '**.tres'
       - '**.json'
       - 'project.godot'
       - 'export_presets.cfg'
@@ -20,19 +21,32 @@ jobs:
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
+
       - name: Prepare Android debug signing key
         shell: bash
         run: |
           mkdir -p "$HOME/.android" build
           if [ ! -f "$HOME/.android/debug.keystore" ]; then
-            keytool -genkeypair -v -keystore "$HOME/.android/debug.keystore" -storepass android -keypass android -alias androiddebugkey -dname "CN=Android Debug,O=Android,C=US" -keyalg RSA -keysize 2048 -validity 10000
+            keytool -genkeypair -v \
+              -keystore "$HOME/.android/debug.keystore" \
+              -storepass android -keypass android \
+              -alias androiddebugkey \
+              -dname "CN=Android Debug,O=Android,C=US" \
+              -keyalg RSA -keysize 2048 -validity 10000
           fi
-      - name: Validate Godot project
+
+      - name: Validate project import
         run: godot --headless --editor --path . --quit
+
       - name: Export debug APK
         run: godot --headless --path . --export-debug "Android" build/safar-0.1.0-debug.apk
-      - name: Verify APK
-        run: test -s build/safar-0.1.0-debug.apk && file build/safar-0.1.0-debug.apk
+
+      - name: Verify APK exists
+        shell: bash
+        run: |
+          test -s build/safar-0.1.0-debug.apk
+          file build/safar-0.1.0-debug.apk
+
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
