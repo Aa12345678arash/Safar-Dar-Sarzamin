@@ -1,6 +1,5 @@
 extends Node3D
 
-const ROUTES = preload("res://data/route_data.json")
 
 var camera: Camera3D
 var status_label: Label
@@ -11,7 +10,8 @@ var stops: Array = []
 var marker_nodes: Array[MeshInstance3D] = []
 
 func _ready() -> void:
-	stops = ROUTES.get("stops", [])
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/route_data.json"))
+	stops = parsed.get("stops", []) if parsed is Dictionary else []
 	_build_world()
 	_build_ui()
 	_show_stop(0)
